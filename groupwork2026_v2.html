@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>複数人でAI駆動開発を行う際のベストプラクティスを模索する — 社内グループワーク 2026</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --paper: #fffcf8;
+      --ink: #2c2926;
+      --muted: #6b6560;
+      --line: #e7e1d8;
+      --accent: #2f6f6a;
+      --code-bg: #eef4f3;
+      --sheet-pad-top: 1.75rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Yu Gothic", "YuGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.9;
+      line-break: strict;
+      overflow-wrap: break-word;
+    }
+
+    ::selection {
+      background: #d5e6e4;
+      color: var(--ink);
+    }
+
+    .layout {
+      width: min(1280px, calc(100% - 2rem));
+      margin: 1.25rem auto 3rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+      align-items: start;
+    }
+
+    main {
+      background: var(--paper);
+      padding: var(--sheet-pad-top) 1.35rem 2.75rem;
+      box-shadow: 0 0 0 1px rgba(44, 41, 38, 0.05);
+      min-width: 0;
+    }
+
+    .kicker {
+      margin: 0;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    h1 {
+      margin: 0.45rem 0 0;
+      font-size: 1.55rem;
+      line-height: 1.45;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    h2 {
+      margin: 3.75rem 0 1.25rem;
+      font-size: 1.26rem;
+      line-height: 1.45;
+      font-weight: 700;
+      scroll-margin-top: 1.25rem;
+    }
+
+    h2::before {
+      content: "";
+      display: block;
+      width: 1.7rem;
+      height: 3px;
+      margin-bottom: 0.7rem;
+      background: var(--accent);
+    }
+
+    main h2:first-of-type { margin-top: 2.4rem; }
+
+    h3 {
+      margin: 2.85rem 0 1rem;
+      font-size: 1.05rem;
+      line-height: 1.5;
+      font-weight: 700;
+      scroll-margin-top: 1.25rem;
+    }
+
+    h3::before {
+      content: "";
+      display: inline-block;
+      width: 0.42rem;
+      height: 0.42rem;
+      margin-right: 0.45rem;
+      background: var(--accent);
+      transform: translateY(-0.08em);
+    }
+
+    p { margin: 0 0 1.55rem; }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.18em;
+    }
+
+    a:visited { color: var(--accent); }
+
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    code {
+      font-family: "Cascadia Mono", "Cascadia Code", Consolas, "Yu Gothic", monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      color: #245e5a;
+      padding: 0.08em 0.34em;
+      border-radius: 3px;
+    }
+
+    .note {
+      margin: 1.75rem 0 1.85rem;
+      padding: 0.1rem 0 0.1rem 0.95rem;
+      border-left: 3px solid var(--accent);
+    }
+
+    .summary {
+      margin: 0 0 1.7rem;
+      padding: 0.05rem 0 0.05rem 0.95rem;
+      border-left: 3px solid var(--accent);
+    }
+
+    .role {
+      margin: -0.2rem 0 1rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .emphasis {
+      margin: 2rem 0 0.8rem;
+      padding: 0.9rem 1.15rem;
+      background: var(--code-bg);
+      border-left: 3px solid var(--accent);
+      font-weight: 700;
+      print-color-adjust: exact;
+    }
+
+    .sources {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    ol {
+      list-style: none;
+      counter-reset: item;
+      margin: 0.9rem 0 1.65rem;
+      padding: 0;
+    }
+
+    ol li {
+      counter-increment: item;
+      position: relative;
+      margin: 0.75rem 0;
+      padding-left: 1.7rem;
+    }
+
+    ol li::before {
+      content: counter(item);
+      position: absolute;
+      left: 0;
+      top: 0.12rem;
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92rem;
+    }
+
+    .points {
+      list-style: none;
+      margin: 0.6rem 0 0.4rem;
+      padding: 0;
+    }
+
+    .points li {
+      position: relative;
+      margin: 1.2rem 0;
+      padding-left: 1.05rem;
+    }
+
+    .points li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.78em;
+      width: 0.48rem;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.4rem 1.6rem;
+      margin: 1.1rem 0 1.85rem;
+    }
+
+    .pair > div { min-width: 0; }
+
+    .pair h3 {
+      margin: 0 0 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .pair h3::before { content: none; }
+
+    .pair > div + div {
+      margin-top: 0.4rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .toc details {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 0.65rem 0.95rem 0.75rem;
+    }
+
+    .toc summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      list-style: none;
+    }
+
+    .toc summary::-webkit-details-marker { display: none; }
+
+    .toc-label {
+      display: none;
+      margin: 0 0 0.7rem;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+    }
+
+    .toc ol {
+      list-style: none;
+      margin: 0.7rem 0 0;
+      padding: 0;
+    }
+
+    .toc li { margin: 0; padding: 0; }
+
+    .toc li::before { content: none; }
+
+    .toc a {
+      display: block;
+      padding: 0.28rem 0 0.28rem 0.7rem;
+      border-left: 2px solid transparent;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      text-decoration: none;
+    }
+
+    .toc .sub a {
+      padding-left: 1.25rem;
+      font-size: 0.8rem;
+    }
+
+    .toc a:hover { color: var(--ink); }
+
+    .toc a.is-active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 700;
+    }
+
+    main { container-type: inline-size; }
+
+    .diagram { margin: 0.5rem 0 1.9rem; }
+
+    .diagram-kicker,
+    .rail-label {
+      margin: 0 0 0.65rem;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .rail,
+    .islands {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .rail li {
+      position: relative;
+      margin: 0;
+      padding: 0 0 1.2rem 1.7rem;
+    }
+
+    .rail li::before {
+      content: "";
+      position: absolute;
+      left: calc(0.36rem - 1px);
+      top: 0.64rem;
+      bottom: -0.64rem;
+      width: 2px;
+      background: var(--accent);
+    }
+
+    .rail li:last-child { padding-bottom: 0; }
+
+    .rail li:last-child::before {
+      bottom: auto;
+      height: 0;
+    }
+
+    .rail + .islands { margin-top: 0.9rem; }
+
+    .rail .dot {
+      position: absolute;
+      left: 0;
+      top: 0.28rem;
+      width: 0.72rem;
+      height: 0.72rem;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: var(--paper);
+    }
+
+    .rail.heavy > li:first-child::before {
+      left: calc(0.36rem - 2px);
+      width: 4px;
+    }
+
+    .rail.heavy > li:first-child .dot { border-width: 3px; }
+
+    .rail strong,
+    .islands strong {
+      display: block;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .sub {
+      display: block;
+      margin-top: 0.08rem;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .return {
+      margin: 0.6rem 0 0 1.7rem;
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .islands {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem 1.6rem;
+    }
+
+    .islands li {
+      margin: 0;
+      padding: 0.05rem 0 0.05rem 0.75rem;
+      border-left: 2px solid var(--accent);
+    }
+
+    .islands li::before { content: none; }
+
+    .islands + .islands { margin-top: 0.75rem; }
+
+    .rails {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    @container (min-width: 32rem) {
+      .pair { grid-template-columns: 1fr 1fr; }
+      .pair > div + div {
+        margin-top: 0;
+        padding-top: 0;
+        padding-left: 1.5rem;
+        border-top: 0;
+        border-left: 1px solid var(--line);
+      }
+
+      .islands.two { grid-template-columns: 1fr 1fr; }
+
+      .islands.three { grid-template-columns: 1fr 1fr 1fr; }
+
+      .rails {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 1.6rem;
+      }
+
+      .rails > div + div {
+        padding-left: 1.2rem;
+        border-left: 1px solid var(--line);
+      }
+    }
+
+    @media (min-width: 720px) {
+      :root { --sheet-pad-top: 3rem; }
+      main { padding: var(--sheet-pad-top) 2.75rem 4rem; }
+      h1 { font-size: 1.75rem; }
+    }
+
+    @media (min-width: 960px) {
+      .layout {
+        grid-template-columns: minmax(0, calc(56rem + 5.5rem)) 14rem;
+        justify-content: center;
+        column-gap: 2.75rem;
+        margin-top: 2.5rem;
+      }
+
+      main {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      .toc {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: calc(2rem - var(--sheet-pad-top));
+        align-self: start;
+        padding-top: var(--sheet-pad-top);
+      }
+
+      .toc details {
+        background: transparent;
+        border: 0;
+        padding: 0;
+      }
+
+      .toc summary { display: none; }
+
+      .toc details:not([open]) > .toc-body { display: block !important; }
+
+      .toc-label { display: block; }
+
+      .toc-body {
+        max-height: calc(100vh - 4rem);
+        overflow: auto;
+      }
+
+      .toc ol { margin-top: 0; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .toc { display: none !important; }
+      .layout {
+        display: block;
+        width: auto;
+        margin: 0;
+      }
+      main {
+        background: #fff;
+        box-shadow: none;
+        padding: 0;
+        max-width: none;
+      }
+      a { color: inherit; }
+      h2, h3, li, .diagram { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="toc" aria-label="目次">
+      <details>
+        <summary>目次</summary>
+        <div class="toc-body">
+          <p class="toc-label">目次</p>
+          <ol>
+            <li><a href="#hajimeni">はじめに</a></li>
+            <li>
+              <a href="#ketsuron">結論</a>
+              <ol class="sub">
+                <li><a href="#nokoranai">残らなかったもの</a></li>
+                <li><a href="#miwake">残った見分け</a></li>
+                <li><a href="#hito">人が持つ役割</a></li>
+              </ol>
+            </li>
+            <li><a href="#yarikata">このグループのAI駆動開発</a></li>
+            <li>
+              <a href="#nokoru">何が残って、何が消えるか</a>
+              <ol class="sub">
+                <li><a href="#nagaku">長く残る</a></li>
+                <li><a href="#mijikaku">短く消える</a></li>
+                <li><a href="#goal">/goal の一例</a></li>
+              </ol>
+            </li>
+            <li>
+              <a href="#chiken">各人の知見</a>
+              <ol class="sub">
+                <li><a href="#chanmin">ちゃんみん</a></li>
+                <li><a href="#yumin">ゆうみん</a></li>
+                <li><a href="#ou">王</a></li>
+                <li><a href="#ito">伊藤</a></li>
+                <li><a href="#kikuchi">菊池</a></li>
+                <li><a href="#yasuda">安田</a></li>
+              </ol>
+            </li>
+            <li><a href="#korekara">これから持つ意識</a></li>
+          </ol>
+        </div>
+      </details>
+    </nav>
+    <script>
+      (function () {
+        var details = document.querySelector(".toc details");
+        var wide = window.matchMedia("(min-width: 960px)");
+        var sync = function () { details.open = wide.matches; };
+        sync();
+        wide.addEventListener("change", sync);
+      })();
+    </script>
+
+    <main>
+      <header>
+        <p class="kicker">社内グループワーク 2026</p>
+        <h1>複数人でAI駆動開発を行う際のベストプラクティスを模索する</h1>
+      </header>
+
+      <section id="hajimeni">
+        <h2>はじめに</h2>
+        <p>2026年1月から、月に一時間の社内グループワークを続けてきました。目標は「複数人でAI駆動開発を行う際のベストプラクティスを模索する」です。この資料は、12月に出した一年の判断です。</p>
+      </section>
+
+      <section id="ketsuron">
+        <h2>結論</h2>
+        <p>配れる手順集は残りませんでした。残ったのは、長く残る判断と、短く消える手順の見分けです。</p>
+
+        <h3 id="nokoranai">残らなかったもの</h3>
+        <p>知見は残りました。配って使える「ベストプラクティス集」としては、残っていません。手順を揃えて配る形では、この一年は閉じていません。</p>
+        <p>何を観測するかも、はっきりしていませんでした。目標の文言は共有されていました。落ちていたのは、次の三つです。どの工程で何を試すか。何をもって見つけたことにするか。プロンプト、完了判定、ハーネスの効果のどれを記録するか。</p>
+        <p>使うツールはバラバラでした。対話ログを保存する仕組みと、その運用も、考慮できていませんでした。見る対象は成果物の完成に寄りました。やり方そのものの効果は、記録に残りづらかったです。見本と、途中で見る基準が共有しきれず、各自の成果物は進んでも、やり方はグループの環境としては積み上がりませんでした。</p>
+
+        <h3 id="miwake">残った見分け</h3>
+        <p>代わりに残ったのは、二つを見分けることです。モデルやコマンドが替わっても問いが残るもの。その時点の道具の不足を、人が手順で埋めたもの。前者は長く残ります。後者は、道具が追いつくと古くなります。</p>
+        <p>その時点の最先端の手順を、大人数で一つの最善として固定するのは難しい。長く残る判断と、すぐ古くなる手順は、分ける必要があります。</p>
+
+        <h3 id="hito">人が持つ役割</h3>
+        <p>人が持ち続ける役割は、三つです。完了条件を決めること。作業と、終わったかどうかの判定を分けること。その仕事の中身について、出してよいかを人が決めることです。最後の一つを、ドメイン上の判断と呼びます。</p>
+        <p>質は、完了条件と、それを示すテストやビルドの結果で見ます。公式機能で足りる部分は、公式を使います。セッションを超えて残す判定と、完了条件の書き方は、人が担当します。</p>
+        <p>ハーネスとは、ルール、手順、終わりの判定、テストを、設定やファイルに置くことです。次の節で、このグループがそれをどう共有したかを書きます。</p>
+        <p class="emphasis">真面目に取り組むのであれば、適切な環境整備を日ごろから行います。モデルやハーネスが変わるたびに、環境の棚卸を行います。</p>
+      </section>
+
+      <section id="yarikata">
+        <h2>このグループのAI駆動開発</h2>
+        <p>ここで行うAI駆動開発は、ハーネスを整備し、有効だったものをグループで共有し、開発環境を仕上げていくことです。</p>
+        <p>ハーネスとは、AI が作業するときのルール、手順、終わりの判定、テストを、その場のプロンプトではなく設定やファイルに置くことです。Rules、Skills、Hooks、完了条件、テストが、その中身です。</p>
+        <p>自分のセッションで効いただけでは、次の人の初期状態にはなりません。整えた設定と、それで楽になった作業を持ち寄り、他の人が使える形にして共有します。</p>
+        <p>共有するのは、ファイルだけではありません。実現したいことに対する手段も共有します。たとえば「これを実現するには Hooks を使う」という具体です。</p>
+      </section>
+
+      <section id="nokoru">
+        <h2>何が残って、何が消えるか</h2>
+        <p>結論で分けた二つを、具体にします。</p>
+
+        <h3 id="nagaku">長く残る</h3>
+        <p>長く残ったのは、モデルやコマンドが替わっても問いが残るものです。</p>
+        <ul class="points">
+          <li>完了条件を、テストやビルドの結果で示せる文に書くこと。道具が替わっても、何をもって終わったかとする文は残ります。</li>
+          <li>作業する側と、終わったかを判定する側を分けること。<code>/goal</code> が後から持ったのも、この分け方でした。</li>
+          <li>出してよいかを、その仕事の中身から決めること。デプロイまで届くこととは別の判断です。</li>
+          <li>作るものの境界。画面は保存の実装を知らない。特定のデータベースを、画面の側が知らない。これは製品の形であり、今日のモデルの不足を埋める手順ではありません。</li>
+          <li>今の状態として信じる記録を、会話ではなくファイルに残すこと。チャットは切れます。決定、要求、理由は残します。</li>
+          <li>完了の種類を分けること。画面で動いた。文章に書いた。動いている環境で試験した。一つが済んでも、残りは済みになりません。</li>
+        </ul>
+
+        <h3 id="mijikaku">短く消える</h3>
+        <p>短く消えたのは、その時点の道具の不足を、人が手順で埋めたものです。道具が追いつくと、手順の側が古くなります。</p>
+        <ul class="points">
+          <li>終了の捕捉、未達の再実行、判定用プロンプトの自作。後から <code>/goal</code> が、セッションの中では同じ働きを持ちました。残ったのは、セッションを超える差分だけです。</li>
+          <li>その月の最先端の手順を、大人数の一つの最善として固定すること。変化が速いと、配った時点で次のコマンドに追いつかれます。</li>
+          <li>そのセッションのあいだだけ有効なコマンド。便利でも、次のセッションの初期状態にはなりません。</li>
+          <li>特定のモデルや版に合わせた、細かい指示と、更新されない文書。手法が有効でも、文書は古くなり、維持が残ります。</li>
+          <li>会話を、今の状態とすること。切れたログは、次に開いたときの正本、つまり今の状態として信じる記録にはなりません。</li>
+          <li>AI の「完了しました」。確認の代わりにはならず、次のモデルでも同じ一言が返ってきます。</li>
+        </ul>
+
+        <h3 id="goal"><code>/goal</code> の一例</h3>
+        <p class="note">ここで置くのは一例です。人間が積んだ工夫の価値が、公式のコマンドで少し損なわれた、という着地の見本です。1月の目標が、この日に崩れた証拠としては使いません。</p>
+        <p><code>/goal</code> のリリースより前です。まだその情報を掴む前でもあります。自分たちは、AI が完了と言っても終わらないことに対し、作業のあと判定して、未達なら戻すループを自作して調整していました。後にループエンジニアリングと呼ばれる形に近いことを、当時の道具で回すための整備です。</p>
+        <p>Stop Hook は、エージェントが終わろうとした瞬間に、自分たちの処理を挟む仕組みです。リリース前の自作と、リリース後の公式コマンドを並べます。</p>
+        <div class="pair">
+          <div>
+            <h3>リリース前 — 自作していたループ</h3>
+            <p>作業のあと自分たちで判定し、未達なら同じ条件で戻していました。</p>
+            <ol>
+              <li>Stop Hook でエージェントの終了を捕捉する</li>
+              <li>テスト結果を確認する</li>
+              <li>未達なら同じ条件で再実行する</li>
+              <li>完了かどうかを判定するプロンプトを作業とは別に用意する</li>
+              <li>どこまで進んだかを状態として持ってループの継続と停止を自分たちで制御する</li>
+            </ol>
+            <p>代表として意識していたのは、終わるまで周を回すやり方です。Ralph Wiggum Loop と呼ばれるものです。</p>
+          </div>
+          <div>
+            <h3>リリース後 — 公式の <code>/goal</code></h3>
+            <p>2026年5月11日、Claude Code v2.1.139 で入ったセッション内のコマンドです。</p>
+            <ol>
+              <li><code>/goal</code> に完了条件を渡す</li>
+              <li>Claude が作業する</li>
+              <li>ターンの終わりに作業したモデルとは別のモデルが条件を満たしたかを判定する</li>
+              <li>未達なら次のターンへ進む</li>
+              <li>達成したとき、達成できないとき、人間が直す必要のあるエラーのときにゴールは自動で外れる</li>
+            </ol>
+          </div>
+        </div>
+        <p>自作していたループの中心に近い動きを、製品がセッション内のコマンドとして持つようになりました。作業する側と、完了を判定する側が分かれたことも、製品側の説明と揃っています。そのぶん、終了の捕捉、未達時の再実行、判定用プロンプトの用意までを自分たちで持っていた工夫の価値は、少し損なわれました。</p>
+        <p>残った差もあります。<code>/goal</code> はそのセッションのあいだだけ有効です。判定側はコマンドを実行しません。見るのは、会話に表れた結果だけです。だから完了条件は、テスト結果やビルドの終了コードのように、作業側の出力で示せるものにします。</p>
+        <p>Stop Hook は設定ファイルに残ります。自分のスクリプトかプロンプトで判定する手段です。公式に入った部分は近道にします。セッションを超えて残す判定と、結果で示せる完了条件を書く仕事は、人が持ち続けます。</p>
+        <p class="sources">出典: <a href="https://github.com/anthropics/claude-code/releases/tag/v2.1.139">Claude Code v2.1.139</a>、<a href="https://code.claude.com/docs/en/goal">Keep Claude working toward a goal</a></p>
+        <p>この <code>/goal</code> は、わかりやすい一例です。似た事象はほかにもあります。公式機能のリリースで、過去の作りこみが最善ではなくなることがあります。逆に、悪影響が出ることもあります。</p>
+      </section>
+
+      <section id="chiken">
+        <h2>各人の知見</h2>
+        <p>いずれも成果物からの予想で、本人確認前です。各人の先頭に、上の見分けのどれを支えているかを置きます。</p>
+
+        <section id="chanmin">
+          <h3>ちゃんみん</h3>
+          <p class="role">支えるのは、完了の種類を分けることです。</p>
+          <p class="summary">短い往復で、想像しやすい題材を動くものにした。一度に完成は頼まず、画面を見てから次の Prompt を出す。画面で動いたこと、文章に書いたこと、動いている環境で試験したことは、別々の完了として書く。</p>
+          <p>短い往復で、想像しやすい題材を動くものにしました。時間が短いときは、試したいことに対して、説明しやすい題材へ範囲を落とします。</p>
+          <p>一度に完成は頼みません。画面を見てから、次の Prompt を出します。Prompt には、三つのことを混ぜます。直す箇所。見た人にどう感じてほしいか。自分でも答えが決まっていない相談。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">短い往復</p>
+            <ul class="rail">
+              <li><span class="dot" aria-hidden="true"></span><strong>Prompt</strong><span class="sub">直す箇所、印象、相談</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>実装</strong><span class="sub">一度に完成は頼まない</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>画面を見る</strong><span class="sub">動いたところを確認する</span></li>
+            </ul>
+            <p class="return">画面を見てから、Prompt へ戻る</p>
+          </figure>
+          <p>使い始めてから出た制約は、実装の往復とは別に扱います。端末の中だけに残る状態は、共有したいものにはなりません。試した結果が、見せたい一覧を埋めるときは、残したい記録と、今見せる範囲を分けます。</p>
+          <p>画面で動いたこと、文章に書いたこと、動いている環境で試験したことは、別々の完了です。一つが済んでも、残りが済んだことにはしません。</p>
+          <p>動いたあとに文章へ戻すときも、二つを分けて書きます。ソースを読んだ確認。動いている環境での試験。設計書は、ソースを読んだ確認です。稼働環境の試験結果は含まない、と書いてあります。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">別々の完了</p>
+            <ul class="islands three">
+              <li><strong>動いた</strong><span class="sub">画面で動いた</span></li>
+              <li><strong>文書</strong><span class="sub">文章に戻した</span></li>
+              <li><strong>試験</strong><span class="sub">稼働環境で試した</span></li>
+            </ul>
+          </figure>
+        </section>
+
+        <section id="yumin">
+          <h3>ゆうみん</h3>
+          <p class="role">支えるのは、要件とレビューを人が持つことです。</p>
+          <p class="summary">要件定義をいちばん重く見て、自分で粗く書いてから AI と壁打ちする。設計は納得するまで戻し、実装は設計通りかだけを見る。任せる範囲は指示書で絞り、レビューとテストは自分で行う。</p>
+          <p>要件定義をいちばん重く見ました。ここがぶれると、後の工程もぶれます。最初は自分で粗く書きます。そのあと AI と壁打ちして仕上げます。ここに時間をかけています。</p>
+          <p>設計では、AI に提案させます。自分の予想になかった手法も知れたのは、よかったことです。納得するまで戻します。実装は AI に任せます。自分は、設計通りかで見ます。</p>
+          <p>知らない技術は、完全に理解する対象にはしません。判断できるところまで聞いてから、レビューする対象にします。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">工程の重さ</p>
+            <ul class="rail heavy">
+              <li><span class="dot" aria-hidden="true"></span><strong>要件定義</strong><span class="sub">いちばん重く。自分で書き、AI と壁打ちする</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>設計</strong><span class="sub">提案させて、納得するまで戻す</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>実装</strong><span class="sub">任せる。見るのは設計通りか</span></li>
+            </ul>
+          </figure>
+          <p>修正では、頼んでいない変更をさせないようコントロールします。インフラは任せます。権限は絞ります。</p>
+          <p>エージェントへの指示書には、次を置きます。推測で実装しないこと。不明点は TODO にすること。<code>git push --force</code> や <code>reset --hard</code> などの破壊的操作をしないこと。テストを、仕様の保証として書くこと。</p>
+          <p>書かせて終わりにはしません。レビューとテストは、自分の工程に置きます。カバレッジの目標値も、指示に書いています。公開物にあるのは、その目標の記述です。実測の結果ではありません。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">任せる側と、人が持つ側</p>
+            <div class="rails">
+              <div>
+                <p class="rail-label">任せる</p>
+                <ul class="islands">
+                  <li><strong>実装</strong></li>
+                  <li><strong>インフラ</strong><span class="sub">権限は絞る</span></li>
+                  <li><strong>テストを書かせる</strong></li>
+                </ul>
+              </div>
+              <div>
+                <p class="rail-label">人が止める・人が見る</p>
+                <ul class="islands">
+                  <li><strong>頼んでいない変更</strong></li>
+                  <li><strong>推測での実装</strong></li>
+                  <li><strong>破壊的な Git 操作</strong></li>
+                  <li><strong>レビューとテスト</strong></li>
+                </ul>
+              </div>
+            </div>
+          </figure>
+        </section>
+
+        <section id="ou">
+          <h3>王</h3>
+          <p class="role">支えるのは、正本と状態を分けることです。</p>
+          <p class="summary">会話は、今の状態の記録にはしない。決定と進捗は、役割の違うファイルに残す。作る AI は相談と実装で分け、検証と公開の状態も分ける。手元で動くことと、他の人が使えることも分ける。</p>
+          <p>会話は、今の状態として信じる記録にはしません。この記録を、正本と呼びます。開発手順、要求、決定の理由、進捗は、役割の違う Markdown に残します。</p>
+          <p>チャットが切れても、過去の会話を今の状態としては扱いません。再開するときは、関連ファイルを読ませます。コードと作業状態の照合は Codex が行います。その説明を自分が見てから、続けます。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">正本はファイル</p>
+            <div class="rails">
+              <div>
+                <p class="rail-label">今の状態にしない</p>
+                <ul class="islands">
+                  <li><strong>チャットの会話</strong></li>
+                  <li><strong>切れたあとの過去ログ</strong></li>
+                </ul>
+              </div>
+              <div>
+                <p class="rail-label">役割を分けて残す</p>
+                <ul class="islands">
+                  <li><strong>開発手順</strong></li>
+                  <li><strong>要求</strong></li>
+                  <li><strong>決定の理由</strong></li>
+                  <li><strong>進捗</strong></li>
+                </ul>
+              </div>
+            </div>
+          </figure>
+          <p>作る AI も分けました。実装の前に、相談用の AI と画面イメージを作ります。余白と、情報の優先順位を揃えてから、Codex に実装させます。画像は、方向の確認です。生成しただけでは、完成にはしません。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">作る AI を分ける</p>
+            <ul class="rail">
+              <li><span class="dot" aria-hidden="true"></span><strong>相談</strong><span class="sub">方向と画面イメージを先に作る</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>揃える</strong><span class="sub">余白と情報の優先順位</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>実装</strong><span class="sub">Codex に渡す</span></li>
+            </ul>
+          </figure>
+          <p>検証の結果は、一つの「済み」にまとめません。AI にテストとその結果を説明させます。自分でも、保存、再読み込み、画面切り替えを操作します。</p>
+          <p>状態の名前は、四つに分けました。検討済み。実装済み。検証済み。公開済み。テスト合格を、実機の合格にはしません。ローカルのコミットを、公開済みにはしません。HTTP 200 だけでは、新しい版が配信されたと断定しません。</p>
+          <p>機能が動くことと、他の人が費用と権限のもとで使えることは、別です。公開 URL の AI 振り返りは、あらかじめ生成して保存した例を読むところまでです。訪問者の新しい入力は、AI に送りません。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">状態を分ける</p>
+            <ul class="rail">
+              <li><span class="dot" aria-hidden="true"></span><strong>検討済み</strong><span class="sub">方向を決めた</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>実装済み</strong><span class="sub">コードに入った</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>検証済み</strong><span class="sub">自分でも操作した</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>公開済み</strong><span class="sub">手元のコミットではない</span></li>
+            </ul>
+            <ul class="islands two">
+              <li><strong>機能が動く</strong><span class="sub">手元で動いた</span></li>
+              <li><strong>他の人が使える</strong><span class="sub">費用と権限が要る</span></li>
+            </ul>
+          </figure>
+        </section>
+
+        <section id="ito">
+          <h3>伊藤</h3>
+          <p class="role">支えるのは、指示、担当、完了の見方を分けることです。</p>
+          <p class="summary">工程ごとに、指示の形を変える。アイデアと要件は対話、実装以降は Markdown で渡す。実装とレビューの担当は分け、完了は画面、テスト、本番への反映で見る。</p>
+          <p>工程で、指示の形を変えました。アイデア出しと要件定義は、対話で進めます。実装、修正、テストは、Markdown に整理して渡します。プロンプト自体は、実装チャットとは別のチャットで作っています。</p>
+          <p>渡すときは、四つに分けます。目指す成果物。依頼内容。変更しない箇所。重視する条件。着手前に、不明点の有無を質問させます。未確定のまま、埋めさせません。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">指示の形</p>
+            <ul class="rail">
+              <li><span class="dot" aria-hidden="true"></span><strong>対話</strong><span class="sub">アイデア出しと要件定義</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>Markdown</strong><span class="sub">実装、修正、テストを整理して渡す</span></li>
+              <li><span class="dot" aria-hidden="true"></span><strong>四つに分ける</strong><span class="sub">成果物、依頼、変えない箇所、条件</span></li>
+            </ul>
+          </figure>
+          <p>担当も、ファイルで分けました。<code>docs/DEVELOPER_PROMPT.md</code> が実装担当です。<code>docs/REVIEW_PROMPT.md</code> が、読み取り専用のレビュー担当です。レビューは、コードを編集しません。</p>
+          <p>指摘には、重要度、ファイルと行、再現操作、期待と実際を付けます。実装チャットは、同時に一つです。レビュー担当の指摘は、実装担当が直します。サブエージェントでも、実装とテストを分けました。テスト担当の確認は、リアルタイムで追いました。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">見る側は編集しない</p>
+            <div class="rails">
+              <div>
+                <p class="rail-label">実装担当</p>
+                <ul class="islands">
+                  <li><strong>コードを編集する</strong></li>
+                  <li><strong>レビューの指摘を直す</strong></li>
+                  <li><strong>チャットは同時に一つ</strong></li>
+                </ul>
+              </div>
+              <div>
+                <p class="rail-label">レビュー担当</p>
+                <ul class="islands">
+                  <li><strong>読み取り専用</strong></li>
+                  <li><strong>重要度、箇所、再現、期待と実際</strong></li>
+                  <li><strong>テスト担当の確認は追う</strong></li>
+                </ul>
+              </div>
+            </div>
+          </figure>
+          <p>今信じる仕様の正本は、<code>AGENTS.md</code> から <code>docs/SPEC.md</code> へ向けています。確定事項と実装案は、区別します。デプロイとリモート DB は、この実装タスクでは実行しません。既存データの移行や削除は、明示の確認があるまでしません。ローカルの試作やブラウザ保存を、サーバー権限や別 PC 共有ができたこととして報告することも、禁止しています。</p>
+          <p>完了は、AI の報告では見ません。画面、テスト結果、本番環境への反映で見ました。確認の手段も、場所で変えました。自宅のセッションは、Claude Code の Remote Control でスマートフォンから続けました。コードの実行は手元の PC に残したまま、離れた場所から同じ会話を操作できます。開発体験は、とてもよかったです。外出先では、反映箇所の画像を AI に渡して確認しました。</p>
+          <p>自動テストに加えて、架空サンプルでの手動確認手順を <code>tests/</code> に置いています。確認観点は、件数上限、状態遷移、履歴、権限、保存競合です。文言の一部は自分で編集しました。配色は、AI 感を減らすために自分で選びました。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">完了の見方</p>
+            <ul class="islands three">
+              <li><strong>画面</strong><span class="sub">動いているところを見る</span></li>
+              <li><strong>テスト結果</strong><span class="sub">自動と手動の確認</span></li>
+              <li><strong>本番への反映</strong><span class="sub">配信されたことを見る</span></li>
+            </ul>
+          </figure>
+          <p>残した課題も、自分で書いています。実装からテストまで一貫して依頼できることと、意図しない変更を止めることは、別です。指示の抜けと、意図しない変更を防ぐプロンプトは、まだ弱いです。</p>
+        </section>
+
+        <section id="kikuchi">
+          <h3>菊池</h3>
+          <p class="role">支えるのは、製品の境界と関門です。文書は古くなります。</p>
+          <p class="summary">一度に全部は作らせない。Goal ごとに、範囲と止める条件を先に書く。境界は Rules に固定し、1回の起動は 1 周で止める。テストとビルドの成功は、デプロイや実画面の成功にはしない。</p>
+          <p>実施当時に広がり始めていたループエンジニアリングとハーネスエンジニアリングを、Goal と Rules と Skills として試しました。最初から全部は作らせません。Goal A（保存の窓口）、B（ブラウザ内）、C（Supabase）に分けました。</p>
+          <p>各 Goal には、先に四つを書きます。やること。やらないこと。受け入れ条件。STOP。 <code>GOAL.md</code> の完成条件は、実験中は原則変えません。変えるときは、実装を止めて人間へ返します。1 回の起動は 1 周です。Skill が、無制限に周を続けることはしません。Goal D（共通 PF への接続）は、未達のまま残しています。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">Goal を分ける</p>
+            <ul class="islands three">
+              <li><strong>Goal A</strong><span class="sub">保存の窓口</span></li>
+              <li><strong>Goal B</strong><span class="sub">ブラウザ内</span></li>
+              <li><strong>Goal C</strong><span class="sub">Supabase</span></li>
+            </ul>
+          </figure>
+          <p>STOP は、人に戻す条件です。例は次のとおりです。アカウント操作。Secret の発行。RLS の未決。課金の可能性。共通 PF の仕様不足。画面や Context を、製品に直結しないと進まないと判断したとき。仕様が無い接続は、それらしいコードを書かせません。人に戻します。</p>
+          <p>境界は Rules に固定しました。画面は、保存実装を import しません。Context は、特定の DB を知りません。保存方式は、Repository の差し替えで足します。</p>
+          <p>機械的なゲートは <code>npm test</code> と <code>npm run build</code> です。カバレッジ閾値 80% を下げる変更はしません。ブラウザの再読込は、手動デモです。ループの成否にはしません。</p>
+          <p>配置は次のとおりです。<code>.cursor/rules/</code>。<code>.claude/skills/</code>（計画、TDD、レビュー、デザインモック、ループ）。<code>.cursor/hooks/</code>（理解用。本番では無効）。</p>
+          <p>一周のあとは、指摘をそのまま実装させません。グループ会の指摘 4 件を調べた時点で、3 件は既存のコミットに入っていました。新しく作ったのは、投稿詳細の表示位置だけです。</p>
+          <p>AI の原因調査も、そのまま採用しません。一覧不具合の原因は、当初の描画タイミングではありませんでした。URL の条件が戻らないことでした。</p>
+          <p>テストとビルドの成功は、デプロイや実画面の成功にはしません。初回配信は、テストとビルドの成功後に認証エラーで失敗しました。トークン再発行で復旧しました。コード修正ではありませんでした。テストは、本番の Supabase へつなぎません。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">成功を分ける</p>
+            <ul class="islands three">
+              <li><strong>テストとビルド</strong><span class="sub">機械的なゲート</span></li>
+              <li><strong>デプロイ</strong><span class="sub">テストの成功とは別</span></li>
+              <li><strong>実画面</strong><span class="sub">再読込はループの成否にしない</span></li>
+            </ul>
+          </figure>
+          <p>手法を足す条件も書いています。既存の Goal、Rules、Skills、テストでは埋まらない、具体のギャップがあること。同時に複数入れないこと。合わなければ外せること。仕様が無い接続を、手法の追加で代替しないこと。</p>
+          <p>試したうえで残した判断は、二つです。手法は有効でも、文書は古くなり、維持コストがあること。ループを独自に整え続けるか、公式機能で足りるかを、規模と目的で選ぶこと。実験の対象外だった認証を後から足しても、Goal の完了条件は書き換えませんでした。</p>
+        </section>
+
+        <section id="yasuda">
+          <h3>安田</h3>
+          <p class="role">支えるのは、自作を捨てず、公式との差分だけ残すことです。</p>
+          <p class="summary">自作の完了ループは、<code>/goal</code> のあと捨てていません。セッションの中は公式の近道に寄せ、セッションを超える判定と完了条件の書き方は人が持ちます。結果が出力に出ない条件は、この近道では判定できません。</p>
+          <p>上の <code>/goal</code> の一例を、自分の手順に落としたものです。同じ整備を、自分が回していました。<code>/goal</code> のあと、自作を捨てたのではありません。公式に入った部分をセッション内の近道へ寄せ、差分だけを人が持つように、手順を組み替えました。</p>
+          <figure class="diagram">
+            <p class="diagram-kicker">ループの置き場</p>
+            <div class="rails">
+              <div>
+                <p class="rail-label">セッション内 — /goal</p>
+                <ul class="islands">
+                  <li><strong>完了条件は出力で示す</strong></li>
+                  <li><strong>作業と判定は別</strong></li>
+                  <li><strong>そのセッションだけ</strong></li>
+                </ul>
+              </div>
+              <div>
+                <p class="rail-label">セッションを超える — Stop Hook</p>
+                <ul class="islands">
+                  <li><strong>終了を捕捉する</strong></li>
+                  <li><strong>未達だけ再実行する</strong></li>
+                  <li><strong>状態は自作に残す</strong></li>
+                </ul>
+              </div>
+            </div>
+          </figure>
+          <p>セッションの中で足りる作業は、次の順で <code>/goal</code> に渡します。</p>
+          <ol>
+            <li>完了条件をテストの成功やビルドの終了コードのように作業側の出力で示せる文にする</li>
+            <li>その文を <code>/goal</code> に渡す</li>
+            <li>作業は Claude に任せ、ターンの終わりの判定は別モデルに任せる</li>
+            <li>未達のあいだは次のターンへ進ませ、達成、達成不能、人間が直すエラーでゴールが外れたらそのセッションのループを終える</li>
+          </ol>
+          <p>セッションを超えて残す判定は、Stop Hook に置きます。</p>
+          <ol>
+            <li>終了を捕捉する</li>
+            <li>会話や出力に表れたテスト結果を見る</li>
+            <li>未達のときだけ再実行する</li>
+            <li>判定用のプロンプトは作業用のプロンプトと分けておく</li>
+            <li>どこまで進んだかの状態と再実行してよいかの条件は自作側に残す</li>
+          </ol>
+          <p>製品が持ったのは、そのセッションの近道です。判定側はコマンドを実行しません。結果が会話や出力に出ない条件は、この近道では判定できません。完了条件を、テストやビルドの結果で示せる形に書く仕事は残ります。</p>
+          <p>公式に入った捕捉と再実行の価値は、少し損なわれました。人が持つのは、その差分と、条件の書き方です。</p>
+        </section>
+      </section>
+
+      <section id="korekara">
+        <h2>これから持つ意識</h2>
+        <p>公式に入った工夫は、近道にします。自作は差分だけ残します。すでにかけた手間があっても、ここで折り合います。</p>
+        <p>キャッチアップするときは、今の不足を埋める手順か、道具が替わっても残る判断か、を見ます。質は、完了条件と、それを示す結果で担保します。提案の外にもっといいやり方はないか。このやり方に不足はなかったか。疑問は多く残ります。</p>
+        <p>経験が浅くても、デプロイまでは到達できます。到達できたことと、出してよいかは別です。出してよいかは、その仕事の中身を引き受ける人が決める必要があります。</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const links = Array.from(document.querySelectorAll(".toc a"));
+      const pairs = links.flatMap((link) => {
+        const id = decodeURIComponent(link.getAttribute("href").slice(1));
+        const heading = document.getElementById(id);
+        return heading ? [{ link, heading }] : [];
+      });
+
+      const setActive = (id) => {
+        for (const { link } of pairs) {
+          const on = link.getAttribute("href") === "#" + id;
+          link.classList.toggle("is-active", on);
+          if (on) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      };
+
+      const reveal = (id) => {
+        const scroller = document.querySelector(".toc-body");
+        const link = pairs.find((pair) => pair.heading.id === id)?.link;
+        if (!scroller || !link || scroller.scrollHeight <= scroller.clientHeight) return;
+        const pane = scroller.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.top < pane.top) scroller.scrollTop -= pane.top - item.top;
+        else if (item.bottom > pane.bottom) scroller.scrollTop += item.bottom - pane.bottom;
+      };
+
+      const pick = () => {
+        let current = pairs[0];
+        for (const pair of pairs) {
+          if (pair.heading.getBoundingClientRect().top <= 120) current = pair;
+        }
+        if (!current) return;
+        setActive(current.heading.id);
+        reveal(current.heading.id);
+      };
+
+      pick();
+      document.addEventListener("scroll", pick, { passive: true });
+      window.addEventListener("resize", pick);
+    })();
+  </script>
+</body>
+</html>
